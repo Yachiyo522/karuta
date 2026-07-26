@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>家紋かるた</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f2e9d8;
+    --paper-dark:#e6d9bd;
+    --paper-deep:#d3c19a;
+    --ink:#2a2420;
+    --ink-soft:#5a5049;
+    --shu:#bf3b30;
+    --shu-dark:#8f281f;
+    --indigo:#2e4159;
+    --gold:#a97c1f;
+    --gold-light:#e8c96a;
+    --shadow: rgba(42,36,32,0.28);
+    --card-gap: 8px;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; min-height:100vh;
+    background:
+      radial-gradient(ellipse at 20% -10%, #f8f1e2 0%, transparent 55%),
+      radial-gradient(ellipse at 90% 110%, #e9ddc0 0%, transparent 55%),
+      var(--paper);
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    color:var(--ink);
+    overflow-x:hidden;
+  }
+  .grain{ position:fixed; inset:0; pointer-events:none; z-index:1; opacity:0.05; mix-blend-mode:multiply; }
+
+  .wrap{ position:relative; z-index:2; max-width:720px; margin:0 auto; padding:20px 14px 60px; }
+
+  /* ---------- HEADER ---------- */
+  header{ text-align:center; margin-bottom:16px; position:relative; }
+  .hanko{
+    position:absolute; top:-4px; right:calc(50% - 210px);
+    width:40px; height:40px; border:2.5px solid var(--shu); border-radius:6px;
+    color:var(--shu); display:flex; align-items:center; justify-content:center;
+    font-family:'Shippori Mincho', serif; font-weight:700; font-size:17px;
+    transform:rotate(-6deg); opacity:0.85;
+  }
+  @media (max-width:560px){ .hanko{display:none;} }
+  .eyebrow{ font-size:11.5px; letter-spacing:0.4em; color:var(--ink-soft); margin:0 0 5px; }
+  h1{
+    font-family:'Shippori Mincho', serif; font-weight:800;
+    font-size:clamp(28px,7vw,42px); margin:0; letter-spacing:0.12em; color:var(--ink);
+    display:inline-block; position:relative;
+  }
+  h1::after{
+    content:""; position:absolute; left:6%; right:6%; bottom:-8px; height:2px;
+    background:linear-gradient(90deg, transparent, var(--shu) 20%, var(--shu) 80%, transparent);
+  }
+  .sub{ margin:12px auto 0; font-size:13px; color:var(--ink-soft); max-width:440px; line-height:1.8; }
+
+  .mode-pill{
+    display:inline-flex; align-items:center; gap:8px;
+    margin-top:14px; background:var(--indigo); color:#f4ead0;
+    font-size:12px; letter-spacing:0.06em; padding:6px 14px 6px 16px; border-radius:999px;
+  }
+  .mode-pill button{
+    border:1px solid rgba(244,234,208,0.5); background:transparent; color:#f4ead0;
+    font-size:11px; padding:3px 10px; border-radius:999px; cursor:pointer; font-family:inherit;
+  }
+  .mode-pill button:hover{ background:rgba(244,234,208,0.15); }
+
+  /* ---------- START SCREEN ---------- */
+  .start-screen{ text-align:center; padding:10px 4px 20px; }
+  .course-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:22px;
+  }
+  @media (max-width:520px){ .course-grid{ grid-template-columns:1fr; } }
+  .course-card{
+    background:var(--paper-dark); border:1px solid var(--paper-deep); border-radius:14px;
+    padding:22px 18px; text-align:left; cursor:pointer;
+    transition:transform 0.15s ease, box-shadow 0.15s ease; position:relative; overflow:hidden;
+  }
+  .course-card:hover{ transform:translateY(-3px); box-shadow:0 12px 24px var(--shadow); }
+  .course-card .tag{
+    font-size:10.5px; letter-spacing:0.16em; color:var(--shu); font-weight:700; margin-bottom:8px; display:block;
+  }
+  .course-card h3{
+    font-family:'Shippori Mincho', serif; font-size:20px; margin:0 0 8px; letter-spacing:0.04em;
+  }
+  .course-card p{ font-size:12.5px; color:var(--ink-soft); line-height:1.75; margin:0 0 14px; }
+  .course-card .count{ font-size:11px; color:var(--ink-soft); }
+  .course-card.sengoku{ background:linear-gradient(160deg, #3a2e22, #241b14); color:#f2e6cb; }
+  .course-card.sengoku h3, .course-card.sengoku .count{ color:#f2e6cb; }
+  .course-card.sengoku p{ color:#cbb98f; }
+  .course-card.sengoku .tag{ color:#e2a13a; }
+
+  /* ---------- STATS BAR ---------- */
+  .stats{ display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .stat{
+    background:var(--paper-dark); border:1px solid var(--paper-deep); border-radius:10px;
+    padding:7px 14px; font-size:12px; color:var(--ink-soft); display:flex; align-items:baseline; gap:6px;
+  }
+  .stat b{ font-family:'Shippori Mincho', serif; font-size:17px; color:var(--ink); }
+  .stat.miss b{ color:var(--shu); }
+
+  /* ---------- YOMIFUDA ---------- */
+  .tray{
+    background:linear-gradient(180deg, #4a3226, #382519);
+    border-radius:14px; padding:16px; box-shadow:0 14px 26px var(--shadow), inset 0 1px 0 rgba(255,255,255,0.08);
+    margin-bottom:18px; position:relative;
+  }
+  .tray::before{
+    content:"読み札"; position:absolute; top:-11px; left:20px; background:var(--shu); color:#fdf6e8;
+    font-size:10.5px; letter-spacing:0.2em; padding:3px 11px; border-radius:5px;
+    font-family:'Shippori Mincho', serif; box-shadow:0 3px 8px rgba(0,0,0,0.35);
+  }
+  .yomifuda{
+    background:var(--paper); border-radius:8px; padding:22px 20px 20px; text-align:center;
+    position:relative; min-height:96px; display:flex; flex-direction:column; justify-content:center;
+    gap:9px; animation:cardIn 0.45s ease both;
+  }
+  .yomifuda .name{
+    font-family:'Shippori Mincho', serif; font-weight:800; font-size:clamp(19px,4.6vw,26px);
+    letter-spacing:0.05em; color:var(--ink);
+  }
+  .yomifuda .name ruby{ ruby-align:center; }
+  .yomifuda .name rt{
+    font-family:'Zen Kaku Gothic New', sans-serif; font-weight:500;
+    font-size:0.38em; letter-spacing:0.02em; color:var(--ink-soft);
+  }
+  .yomifuda .desc{ font-size:12.5px; line-height:1.75; color:var(--ink-soft); max-width:520px; margin:0 auto; }
+  .yomifuda .who{
+    display:inline-block; align-self:center; font-size:11px; letter-spacing:0.12em; color:var(--indigo);
+    border:1px solid var(--indigo); border-radius:999px; padding:2px 13px;
+  }
+
+  .grid-label{ text-align:center; font-size:11px; letter-spacing:0.24em; color:var(--ink-soft); margin:0 0 10px; }
+
+  /* ---------- 5x5 BOARD ---------- */
+  .board{
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    gap:var(--card-gap);
+    max-width:100%;
+    margin:0 auto;
+  }
+  @media (max-width:480px){ :root{ --card-gap:5px; } }
+
+  .card{
+    background:var(--paper); border:1px solid var(--paper-deep); border-radius:8px;
+    aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; cursor:pointer;
+    position:relative; box-shadow:0 4px 9px var(--shadow);
+    transition:transform 0.12s ease, box-shadow 0.12s ease; animation:cardIn 0.4s ease both; overflow:hidden;
+  }
+  .card::before{
+    content:""; position:absolute; inset:4px; border:1px solid var(--paper-deep); border-radius:5px; pointer-events:none;
+  }
+  .card:hover{ transform:translateY(-2px); box-shadow:0 8px 16px var(--shadow); }
+  .card:active{ transform:translateY(0) scale(0.96); }
+  .card svg{ width:64%; height:64%; color:var(--ink); }
+  .card img{
+    width:66%; height:66%; object-fit:contain;
+    mix-blend-mode:multiply; filter:grayscale(1) contrast(1.15);
+  }
+  .card .num{
+    position:absolute; top:2px; left:4px; font-size:8px; color:var(--ink-soft);
+    font-family:'Shippori Mincho', serif; opacity:0.5;
+  }
+  .card.correct{ animation:goldPulse 0.6s ease; border-color:var(--gold); }
+  .card.correct svg{ color:var(--gold); }
+  .card.wrong{ animation:shake 0.4s ease; border-color:var(--shu); }
+  .card.taken{ opacity:0.22; pointer-events:none; filter:grayscale(0.6); }
+  .card.locked{ pointer-events:none; }
+
+  @keyframes cardIn{ from{ opacity:0; transform:translateY(8px) scale(0.96); } to{ opacity:1; transform:translateY(0) scale(1); } }
+  @keyframes goldPulse{ 0%{ box-shadow:0 0 0 0 rgba(169,124,31,0.55);} 60%{ box-shadow:0 0 0 11px rgba(169,124,31,0);} 100%{ box-shadow:0 0 0 0 rgba(169,124,31,0);} }
+  @keyframes shake{ 0%,100%{ transform:translateX(0);} 20%{ transform:translateX(-6px);} 40%{ transform:translateX(5px);} 60%{ transform:translateX(-4px);} 80%{ transform:translateX(3px);} }
+
+  /* ---------- TOAST ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(120%);
+    background:var(--ink); color:var(--paper); padding:11px 20px; border-radius:10px; font-size:12.5px;
+    max-width:min(480px, 88vw); text-align:center; line-height:1.6; box-shadow:0 14px 30px rgba(0,0,0,0.35);
+    transition:transform 0.35s cubic-bezier(.2,.9,.3,1); z-index:50;
+  }
+  .toast.show{ transform:translateX(-50%) translateY(0); }
+  .toast b{ color:var(--gold-light); }
+
+  /* ---------- MODAL ---------- */
+  .modal-bg{
+    position:fixed; inset:0; background:rgba(30,24,20,0.62); display:none;
+    align-items:center; justify-content:center; z-index:60; padding:20px;
+  }
+  .modal-bg.show{ display:flex; }
+  .modal{
+    background:var(--paper); border-radius:16px; padding:32px 26px; max-width:380px; width:100%;
+    text-align:center; box-shadow:0 30px 60px rgba(0,0,0,0.4); animation:cardIn 0.4s ease both;
+  }
+  .modal h2{ font-family:'Shippori Mincho', serif; font-size:24px; margin:0 0 6px; }
+  .modal p.mm{ color:var(--ink-soft); font-size:12.5px; margin:0 0 18px; }
+  .modal .row{ display:flex; justify-content:space-between; padding:9px 4px; border-top:1px solid var(--paper-deep); font-size:13px; }
+  .modal .row:last-of-type{ margin-bottom:20px; }
+  .modal .row b{ font-family:'Shippori Mincho', serif; font-size:16px; }
+  .modal-btns{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+
+  .btn{
+    border:none; background:var(--shu); color:#fdf6e8; font-family:'Zen Kaku Gothic New', sans-serif;
+    font-weight:700; font-size:13.5px; padding:11px 22px; border-radius:999px; cursor:pointer;
+    letter-spacing:0.04em; transition:transform 0.15s ease, background 0.15s ease;
+  }
+  .btn:hover{ background:var(--shu-dark); transform:translateY(-2px); }
+  .btn.ghost{ background:transparent; color:var(--ink-soft); border:1px solid var(--paper-deep); }
+  .btn.ghost:hover{ background:var(--paper-dark); color:var(--ink); }
+
+  footer{ text-align:center; margin-top:26px; font-size:11px; color:var(--ink-soft); opacity:0.7; letter-spacing:0.05em; }
+
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<svg class="grain" width="0" height="0"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#noise)"/></svg>
+
+<div class="wrap">
+  <header>
+    <div class="hanko">紋</div>
+    <p class="eyebrow">KAMON KARUTA</p>
+    <h1>家紋かるた</h1>
+    <p class="sub" id="headerSub">読み札の名前と由来を読んで、25枚の絵札から同じ家紋を探そう。</p>
+    <div class="mode-pill hidden" id="modePill">
+      <span id="modeLabel">通常コース</span>
+      <button id="changeModeBtn">コースを変える</button>
+    </div>
+  </header>
+
+  <!-- ---------- START SCREEN ---------- -->
+  <div class="start-screen" id="startScreen">
+    <p class="grid-label" style="margin-bottom:0;">コースをえらんでください</p>
+    <div class="course-grid">
+      <div class="course-card" data-mode="all">
+        <span class="tag">STANDARD</span>
+        <h3>通常コース</h3>
+        <p>戦国武将から公家・古代氏族の紋まで、50種類の中からランダムに25枚が登場します。</p>
+        <span class="count">全50種からランダム25枚 / 5×5</span>
+      </div>
+      <div class="course-card sengoku" data-mode="sengoku">
+        <span class="tag">戦国武将縛り</span>
+        <h3>戦国武将コース</h3>
+        <p>織田信長・武田信玄・真田幸村・本多忠勝など、実在の戦国武将36名からランダムに25枚が登場します。</p>
+        <span class="count">戦国武将36名からランダム25枚 / 5×5</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- GAME SCREEN ---------- -->
+  <div id="gameScreen" class="hidden">
+    <div class="stats">
+      <div class="stat">読み上げ <b id="statRound">1 / 25</b></div>
+      <div class="stat">正解 <b id="statScore">0</b></div>
+      <div class="stat miss">お手つき <b id="statMiss">0</b></div>
+      <div class="stat">経過時間 <b id="statTime">0:00</b></div>
+    </div>
+
+    <div class="tray">
+      <div class="yomifuda" id="yomifuda"></div>
+    </div>
+
+    <p class="grid-label">同じ家紋の絵札をさがして選んでください</p>
+    <div class="board" id="board"></div>
+  </div>
+
+  <footer>すべての家紋画像は Wikimedia Commons 収録の実際の意匠（パブリックドメイン／CC BY-SA）を使用しています。</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2>お疲れ様でした</h2>
+    <p class="mm" id="modalSub">25枚すべて取り終えました</p>
+    <div class="row"><span>正解数</span><b id="mScore">0</b></div>
+    <div class="row"><span>お手つき</span><b id="mMiss">0</b></div>
+    <div class="row"><span>かかった時間</span><b id="mTime">0:00</b></div>
+    <div class="modal-btns">
+      <button class="btn" id="retryBtn">同じコースでもう一度</button>
+      <button class="btn ghost" id="backBtn">コース選択へ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+
+  // ---------------------------------------------------------
+  // 描画ヘルパー
+  // ---------------------------------------------------------
+  function svgWrap(inner){
+    return '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+inner+'</svg>';
+  }
+  function polarX(cx,r,deg){ return cx + r*Math.cos(deg*Math.PI/180); }
+  function polarY(cy,r,deg){ return cy + r*Math.sin(deg*Math.PI/180); }
+  function dot(x,y,r,fill){ return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill||'currentColor'}" stroke="none"/>`; }
+  function diamond(cx,cy,w,h){ return `<polygon points="${cx},${cy-h} ${cx+w},${cy} ${cx},${cy+h} ${cx-w},${cy}" fill="currentColor" stroke="none"/>`; }
+  function tri(cx,cy,s){ return `<polygon points="${cx},${cy-s} ${cx+s},${cy+s} ${cx-s},${cy+s}" fill="currentColor" stroke="none"/>`; }
+
+  // ---------------------------------------------------------
+  // 家紋 意匠関数（構造の正確さを重視した簡略図案）
+  // ---------------------------------------------------------
+  function odaMokko(){
+    // 木瓜：4枚の丸弁が中心でくびれて繋がる輪郭 + 内側に5弁の唐花
+    function lobe(rot){
+      return `<g transform="rotate(${rot} 50 50)"><path d="M50 50 C36 50 27 38 31 24 C34 12 44 6 50 6 C56 6 66 12 69 24 C73 38 64 50 50 50 Z" fill="currentColor" stroke="none"/></g>`;
+    }
+    function petal(rot){
+      return `<g transform="rotate(${rot} 50 50)"><path d="M50 50 C48.3 47 48.3 43 50 39 C51.7 43 51.7 47 50 50 Z" fill="currentColor" stroke="none"/></g>`;
+    }
+    let petals=''; for(let i=0;i<5;i++) petals+=petal(i*72);
+    return svgWrap(lobe(0)+lobe(90)+lobe(180)+lobe(270)+`<circle cx="50" cy="50" r="13" fill="var(--paper)" stroke="none"/>`+petals);
+  }
+
+  function kiriMon(){
+    // 桐：ハート形の桐葉3枚 + 中央5個・左右3個ずつの花穂
+    function leaf(rot){
+      return `<g transform="rotate(${rot} 50 60)"><path d="M50 60 C34 58 23 47 24 34 C25 24 33 17 42 18 C39 26 40 36 47 44 C44 34 46 24 52 17 C61 17 68 25 68 35 C68 48 58 58 50 60 Z" fill="currentColor" stroke="none"/></g>`;
+    }
+    function spike(x,n){
+      let c=''; for(let i=0;i<n;i++){ const y=28-i*7.5, w=3.5-i*0.3; c+=`<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${(w*1.3).toFixed(1)}" fill="currentColor" stroke="none"/>`; }
+      return c;
+    }
+    return svgWrap(leaf(0)+leaf(132)+leaf(-132)+spike(50,5)+spike(32,3)+spike(68,3));
+  }
+
+  function mitsubaAoi(){
+    // 三つ葉葵：先端が三つに分かれる（丸い両耳＋中央尖り）葵葉を放射状に3枚
+    function leaf(rot){
+      return `<g transform="rotate(${rot} 50 50)">
+        <path d="M50 50 C50 50 34 47 30 33 C27 22 34 13 43 14 C41 21 43 29 50 36 C57 29 59 21 57 14 C66 13 73 22 70 33 C66 47 50 50 50 50 Z" fill="currentColor" stroke="none"/>
+        <path d="M50 48 L50 19" stroke="var(--paper)" stroke-width="1.3"/>
+        <path d="M50 35 C46 31 41 28 36 26 M50 35 C54 31 59 28 64 26" stroke="var(--paper)" stroke-width="1"/>
+      </g>`;
+    }
+    return svgWrap(`<circle cx="50" cy="50" r="42" stroke-width="1.8"/>`+leaf(0)+leaf(120)+leaf(240));
+  }
+
+  function takedaBishi(){
+    // 武田菱：4つの菱形を間隔を詰めて2×2に配置（割菱より詰まった「武田菱」の特徴）
+    const p=[[-11,-11],[11,-11],[-11,11],[11,11]];
+    let d=''; p.forEach(([dx,dy])=>{ d+=diamond(50+dx,50+dy,12,16); });
+    return svgWrap(d);
+  }
+
+  function takeniSuzume(){
+    // 竹の輪（節つき）の中に、向かい合う二羽の雀
+    let ticks=''; for(let i=0;i<8;i++){ const a=i*45;
+      ticks+=`<line x1="${polarX(50,33,a).toFixed(1)}" y1="${polarY(50,33,a).toFixed(1)}" x2="${polarX(50,39,a).toFixed(1)}" y2="${polarY(50,39,a).toFixed(1)}"/>`;
+    }
+    function sparrow(mirror){
+      const cx = mirror ? 64 : 36;
+      const sx = mirror ? -1 : 1;
+      return `<g transform="translate(${cx} 50) scale(${sx} 1)">
+        <ellipse cx="0" cy="1" rx="8" ry="5.6" fill="currentColor" stroke="none"/>
+        <circle cx="7" cy="-2" r="3.6" fill="currentColor" stroke="none"/>
+        <path d="M-8 1 L-16 6 L-8 4 Z" fill="currentColor" stroke="none"/>
+        <path d="M2 -3 C5 -6 8 -6 9 -3" stroke="var(--paper)" stroke-width="1" fill="none"/>
+      </g>`;
+    }
+    return svgWrap(`<circle cx="50" cy="50" r="35"/>`+ticks+sparrow(false)+sparrow(true));
+  }
+
+  function kuyoMon(){
+    let stars=''; for(let i=0;i<8;i++){ const a=i*45*Math.PI/180; const x=50+29*Math.cos(a), y=50+29*Math.sin(a);
+      stars+=dot(x,y,6.2);
+    }
+    return svgWrap(stars+dot(50,50,10.5));
+  }
+
+  function maruniJuji(){
+    return svgWrap(`<circle cx="50" cy="50" r="42"/><rect x="44" y="18" width="12" height="64" fill="currentColor" stroke="none"/><rect x="18" y="44" width="64" height="12" fill="currentColor" stroke="none"/>`);
+  }
+
+  function ichimonjiMitsuboshi(){
+    return svgWrap(`<rect x="24" y="22" width="52" height="8" fill="currentColor" stroke="none"/>`+dot(50,42,6.6)+dot(35,60,6.6)+dot(65,60,6.6));
+  }
+
+  function rokumonsen(){
+    let coins=''; const xs=[36,64]; const ys=[27,50,73];
+    xs.forEach(x=>{ ys.forEach(y=>{ coins+=dot(x,y,9)+`<rect x="${x-3}" y="${y-3}" width="6" height="6" fill="var(--paper)" stroke="none"/>`; }); });
+    return svgWrap(`<circle cx="50" cy="50" r="44" stroke-width="1.6"/>`+coins);
+  }
+
+  function kikyoMon(){
+    // 桔梗：先端が尖る五弁の花びらを放射状に
+    function petal(rot){
+      return `<g transform="rotate(${rot} 50 50)"><path d="M50 50 C44 42 40 28 46 14 C48 10 52 10 54 14 C60 28 56 42 50 50 Z" fill="currentColor" stroke="none"/></g>`;
+    }
+    let petals=''; for(let i=0;i<5;i++) petals+=petal(i*72);
+    return svgWrap(petals+dot(50,50,4.5,'var(--paper)'));
+  }
+
+  function fujiTomoe(){
+    // 巴：勾玉状に渦を巻く三つ巴 + 下がり藤の花房
+    function tomoe(rot){
+      return `<g transform="rotate(${rot} 50 50)"><path d="M50 50 C50 38 42 34 42 24 C42 15 50 10 58 13 C66 16 68 26 62 33 C58 38 52 42 50 50 Z" fill="currentColor" stroke="none"/></g>`;
+    }
+    let hang=''; for(let i=0;i<3;i++){ const a=i*120-90; const cx=polarX(50,36,a), cy=polarY(50,36,a);
+      hang+=dot(cx,cy,2.6)+dot(cx,cy+5.2,2.1)+dot(cx,cy+9.6,1.6);
+    }
+    return svgWrap(tomoe(0)+tomoe(120)+tomoe(240)+hang);
+  }
+
+  function umebachi(){
+    // 梅鉢：先端が丸く根元がくびれる「鉢」形の花びら5枚 + 蕊
+    function petal(rot){
+      return `<g transform="rotate(${rot} 50 50)"><path d="M50 50 C46 44 44 36 46 28 C47 22.5 53 22.5 54 28 C56 36 54 44 50 50 Z" fill="currentColor" stroke="none"/></g>`;
+    }
+    let petals=''; for(let i=0;i<5;i++) petals+=petal(i*72);
+    let stamen=''; for(let i=0;i<10;i++){ const a=i*36; stamen+=dot(polarX(50,6,a),polarY(50,6,a),1.1); }
+    return svgWrap(petals+dot(50,50,5,'var(--paper)')+stamen);
+  }
+
+  function mitsuUroko(){
+    // 三つ鱗：正三角形3枚を隙間を詰めて三角配置
+    return svgWrap(tri(50,24,15)+tri(31,56,15)+tri(69,56,15));
+  }
+
+  function futatsuHikiryo(){
+    return svgWrap(`<circle cx="50" cy="50" r="40"/><rect x="17" y="38" width="66" height="8.5" fill="currentColor" stroke="none"/><rect x="17" y="54" width="66" height="8.5" fill="currentColor" stroke="none"/>`);
+  }
+
+  function katabami(){
+    // 片喰：先端に窪みのあるハート形の葉を1枚ずつ、3枚で三つ葉のクローバー状に
+    function leaf(rot){
+      return `<g transform="rotate(${rot} 50 50)"><path d="M50 50 C50 38 42 34 38 26 C35 20 40 14 46 17 C48 18 49 21 50 24 C51 21 52 18 54 17 C60 14 65 20 62 26 C58 34 50 38 50 50 Z" fill="currentColor" stroke="none"/></g>`;
+    }
+    return svgWrap(`<circle cx="50" cy="50" r="42" stroke-width="1.8"/>`+leaf(0)+leaf(120)+leaf(240));
+  }
+
+  function janome(){ return svgWrap(`<circle cx="50" cy="50" r="38" stroke-width="11"/>`); }
+
+  function omodaka(){
+    // 沢瀉：矢じり形（先端が尖り、根元が左右に反り返る）の葉を3枚放射状に
+    function leaf(rot){
+      return `<g transform="rotate(${rot} 50 55)"><path d="M50 55 L48 30 C41 34 34 32 29 24 C37 23 45 26 49 32 L50 18 L51 32 C55 26 63 23 71 24 C66 32 59 34 52 30 L50 55 Z" fill="currentColor" stroke="none"/></g>`;
+    }
+    return svgWrap(leaf(0)+leaf(130)+leaf(-130)+dot(50,15,2.6)+dot(43,19,2)+dot(57,19,2));
+  }
+
+  function mitsuGashiwa(){
+    // 三つ柏：縁が波打つ柏の葉を3枚、円状に配置
+    function leaf(rot){
+      return `<g transform="rotate(${rot} 50 50)"><path d="M50 52 C44 50 40 45 41 39 C38 39 36 36 36 33 C39 33 42 31 43 28 C40 28 39 25 40 22 C43 22 46 24 47 27 C48 21 49 17 50 13 C51 17 52 21 53 27 C54 24 57 22 60 22 C61 25 60 28 57 28 C58 31 61 33 64 33 C64 36 62 39 59 39 C60 45 56 50 50 52 Z" fill="currentColor" stroke="none"/></g>`;
+    }
+    return svgWrap(leaf(0)+leaf(120)+leaf(240));
+  }
+
+  function manji(){
+    return svgWrap(`<path d="M50 50 L50 14 L64 14 M50 50 L86 50 L86 36 M50 50 L50 86 L36 86 M50 50 L14 50 L14 64" stroke-width="8.5" fill="none"/>`);
+  }
+
+  function mukaiCho(){
+    function wing(dx){
+      return `<g transform="translate(${dx} 0)">
+        <path d="M50 50 C42 34 26 34 30 47 C32 55 44 54 50 50 Z" fill="currentColor" stroke="none"/>
+        <path d="M50 50 C42 66 26 66 30 53 C32 45 44 46 50 50 Z" fill="currentColor" stroke="none"/>
+      </g>`;
+    }
+    return svgWrap(wing(-13)+wing(13));
+  }
+
+  function kenKatabami(){
+    // 剣片喰：片喰の葉3枚の間に剣（葉）を3本添える
+    function leaf(rot){
+      return `<g transform="rotate(${rot} 50 50)"><path d="M50 50 C50 40 44 36 41 29 C39 24 43 19 48 21 C49 22 49.5 24 50 26 C50.5 24 51 22 52 21 C57 19 61 24 59 29 C56 36 50 40 50 50 Z" fill="currentColor" stroke="none"/></g>`;
+    }
+    function blade(rot){ return `<g transform="rotate(${rot} 50 50)"><path d="M50 50 L47.5 12 L50 5 L52.5 12 Z" fill="currentColor" stroke="none"/></g>`; }
+    return svgWrap(leaf(0)+leaf(120)+leaf(240)+blade(60)+blade(180)+blade(300));
+  }
+
+  function tachibana(){
+    return svgWrap(`
+      <circle cx="50" cy="63" r="13.5" fill="currentColor" stroke="none"/>
+      <path d="M50 49 C41 42 31 44 27 34 C37 32 46 38 50 47 Z" fill="currentColor" stroke="none"/>
+      <path d="M50 49 C59 42 69 44 73 34 C63 32 54 38 50 47 Z" fill="currentColor" stroke="none"/>
+      <circle cx="50" cy="21" r="3.6" fill="currentColor" stroke="none"/>
+      <line x1="50" y1="25" x2="50" y2="46"/>
+    `);
+  }
+
+  function tsutaLeaf(){
+    return svgWrap(`
+      <path d="M50 82 C34 71 26 52 32 36 C36 44 42 47 46 41 C42 31 44 19 52 13 C58 21 58 33 54 41 C60 45 66 41 68 33 C76 49 70 68 50 82 Z" fill="currentColor" stroke="none"/>
+      <line x1="50" y1="77" x2="50" y2="31" stroke="var(--paper)" stroke-width="1.4"/>
+      <line x1="50" y1="55" x2="37" y2="41" stroke="var(--paper)" stroke-width="1.1"/>
+      <line x1="50" y1="55" x2="63" y2="41" stroke="var(--paper)" stroke-width="1.1"/>
+    `);
+  }
+
+  function dakiGyoyo(){
+    function half(sx){
+      return `<g transform="translate(50 50) scale(${sx} 1)"><path d="M0 -30 C22 -30 30 -12 24 0 C30 12 22 30 0 30 C6 18 8 10 4 0 C8 -10 6 -18 0 -30 Z" fill="currentColor" stroke="none"/></g>`;
+    }
+    return svgWrap(half(1)+half(-1));
+  }
+
+  function agehaCho(){
+    return svgWrap(`
+      <path d="M50 50 C30 20, 4 24, 12 46 C18 64, 40 58, 50 50 Z" fill="currentColor" stroke="none"/>
+      <path d="M50 50 C70 20, 96 24, 88 46 C82 64, 60 58, 50 50 Z" fill="currentColor" stroke="none"/>
+      <path d="M50 50 C36 66, 20 78, 24 86 C34 84, 44 68, 50 55 Z" fill="currentColor" stroke="none"/>
+      <path d="M50 50 C64 66, 80 78, 76 86 C66 84, 56 68, 50 55 Z" fill="currentColor" stroke="none"/>
+      <line x1="50" y1="50" x2="50" y2="82"/>
+      <line x1="50" y1="24" x2="44" y2="14"/>
+      <line x1="50" y1="24" x2="56" y2="14"/>
+    `);
+  }
+
+  function sasaRindo(){
+    function leaf(rot){ return `<g transform="rotate(${rot} 50 50)"><path d="M50 50 C46 30 50 12 58 10 C60 30 56 44 50 50 Z" fill="currentColor" stroke="none"/></g>`; }
+    function petal(rot){ return `<g transform="rotate(${rot} 50 50)"><path d="M50 50 L44 38 C44 32 56 32 56 38 Z" fill="currentColor" stroke="none"/></g>`; }
+    let petals=''; for(let i=0;i<5;i++) petals+=petal(i*72);
+    return svgWrap(leaf(0)+leaf(120)+leaf(240)+petals+dot(50,50,5));
+  }
+
+  function sagariFuji(){
+    // 下がり藤：上部が広く下にすぼまる、垂れ下がる花房を左右に
+    function cluster(dx){
+      let out='';
+      for(let r=0;r<5;r++){
+        const y = 20 + r*12;
+        const spread = 9 - r*2;
+        out += dot(dx-spread,y,3.1) + (spread>1.5? dot(dx,y,3.1):'') + dot(dx+spread,y,3.1);
+      }
+      return out;
+    }
+    return svgWrap(`<path d="M32 14 C32 9 39 7 43 12 M68 14 C68 9 61 7 57 12" stroke-width="2" fill="none"/>`+cluster(38)+cluster(62));
+  }
+
+  function hanabishi(){
+    function petal(rot){ return `<g transform="rotate(${rot} 50 50)"><path d="M50 50 L62 34 L74 50 L62 66 Z" fill="currentColor" stroke="none"/></g>`; }
+    return svgWrap(petal(0)+petal(90)+petal(180)+petal(270));
+  }
+
+  function kunomaiZasa(){
+    let leaves=''; for(let i=0;i<9;i++){ leaves+=`<g transform="rotate(${i*40} 50 50)"><path d="M50 50 L47 18 L50 10 L53 18 Z" fill="currentColor" stroke="none"/></g>`; }
+    return svgWrap(leaves);
+  }
+
+  function takaNoHa(){
+    function feather(rot){
+      return `<g transform="rotate(${rot} 50 50)">
+        <path d="M50 14 C62 26 62 74 50 86 C38 74 38 26 50 14 Z" fill="currentColor" stroke="none"/>
+        <line x1="50" y1="18" x2="50" y2="82" stroke="var(--paper)" stroke-width="1.5"/>
+        <line x1="50" y1="30" x2="42" y2="24" stroke="var(--paper)" stroke-width="1.1"/>
+        <line x1="50" y1="30" x2="58" y2="24" stroke="var(--paper)" stroke-width="1.1"/>
+        <line x1="50" y1="46" x2="40" y2="38" stroke="var(--paper)" stroke-width="1.1"/>
+        <line x1="50" y1="46" x2="60" y2="38" stroke="var(--paper)" stroke-width="1.1"/>
+      </g>`;
+    }
+    return svgWrap(`<circle cx="50" cy="50" r="42"/>`+feather(45)+feather(-45));
+  }
+
+  // ---------------------------------------------------------
+  // 家紋データベース（戦国武将36 ＋ 古典14 = 全50種）
+  // ---------------------------------------------------------
+  const WM = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+
+  const KAMON = [
+    { id:'oda',      name:'織田木瓜',       who:'織田信長', sengoku:true, yomi:'おだもっこう',
+      desc:'木瓜（瓜の切り口）をかたどった紋。中央に唐花を置く、織田家の代表紋。', draw:odaMokko,
+      img:WM+'Japanese_Crest_Oda_ka.svg' },
+    { id:'toyotomi', name:'五七桐',         who:'豊臣秀吉', sengoku:true, yomi:'ごしちのきり',
+      desc:'桐の花と葉を組み合わせた格式高い紋。天下人・秀吉が愛用し、後に政府の紋にもなった。', draw:kiriMon,
+      img:WM+'Goshichi_no_kiri.svg' },
+    { id:'tokugawa', name:'三つ葉葵',       who:'徳川家康', sengoku:true, yomi:'みつばあおい',
+      desc:'三枚の葵の葉が丸く放射状に並ぶ、徳川将軍家の紋として名高い意匠。', draw:mitsubaAoi,
+      img:WM+'Japanese_crest_Tokugawa_Aoi_(old_design).svg' },
+    { id:'takeda',   name:'武田菱',         who:'武田信玄', sengoku:true, yomi:'たけだびし',
+      desc:'四つの菱形を密に組んだ紋。甲斐武田家が誇る質実剛健な意匠。', draw:takedaBishi,
+      img:WM+'Japanese_Crest_Takeda_Hisi.svg' },
+    { id:'uesugi',   name:'竹に雀',         who:'上杉謙信', sengoku:true, yomi:'たけにすずめ',
+      desc:'竹の輪の中に、向かい合う二羽の雀を描いた紋。上杉家の定紋。', draw:takeniSuzume,
+      img:WM+'Japanese_Crest_Uesugi_Sasa.svg' },
+    { id:'date',     name:'九曜',           who:'伊達政宗', sengoku:true, yomi:'くよう',
+      desc:'大きな星の周りを八つの小さな星が囲む、伊達家ゆかりの星紋。', draw:kuyoMon,
+      img:WM+'Japanese_Crest_Hosokawa_Kuyou.svg' },
+    { id:'shimazu',  name:'丸に十字',       who:'島津義弘', sengoku:true, yomi:'まるにじゅうじ',
+      desc:'円の中に十字を配した簡潔で力強い紋。薩摩・島津家の紋。', draw:maruniJuji,
+      img:WM+'Japanese_Crest_maru_ni_jyuji.svg' },
+    { id:'mori',     name:'一文字三星',     who:'毛利元就', sengoku:true, yomi:'いちもんじみつぼし',
+      desc:'一の字の下に三つの星を三角に配した紋。オリオン座の三つ星に由来する。', draw:ichimonjiMitsuboshi,
+      img:WM+'Alex_K_Hiroshima_Mori_kamon.svg' },
+    { id:'sanada',   name:'六文銭',         who:'真田幸村', sengoku:true, yomi:'ろくもんせん',
+      desc:'三途の川の渡し賃、六文の銭を並べた紋。決死の覚悟を示す真田家の紋。', draw:rokumonsen,
+      img:WM+'Japanese_Crest_rokumonsen.svg' },
+    { id:'akechi',   name:'桔梗紋',         who:'明智光秀', sengoku:true, yomi:'ききょうもん',
+      desc:'桔梗の花をかたどった五弁の紋。知将・明智光秀が用いたことで知られる。', draw:kikyoMon,
+      img:WM+'Japanese_crest_Kikyou.svg' },
+    { id:'kuroda',   name:'藤巴',           who:'黒田官兵衛', sengoku:true, yomi:'ふじどもえ',
+      desc:'巴の渦に藤の花房を添えた紋。軍師・黒田官兵衛（如水）の家紋。', draw:fujiTomoe,
+      img:WM+'Japanese_Crest_Kuroda_Fuji_tomoe.svg' },
+    { id:'maeda',    name:'梅鉢',           who:'前田利家', sengoku:true, yomi:'うめばち',
+      desc:'梅の花を丸くかたどった紋。加賀百万石、前田家の紋として有名。', draw:umebachi,
+      img:WM+'Japanese_crest_Kaga_Umebachi.svg' },
+    { id:'hojo',     name:'三つ鱗',         who:'北条氏康', sengoku:true, yomi:'みつうろこ',
+      desc:'三角形を三つ組み合わせた、鱗を思わせる紋。相模・後北条家の紋。', draw:mitsuUroko,
+      img:WM+'Japanese_Crest_Houjou_Uroko.svg' },
+    { id:'imagawa',  name:'二つ引両',       who:'今川義元', sengoku:true, yomi:'ふたつひきりょう',
+      desc:'横に並んだ二本の帯を配した紋。足利一門である今川家の紋。', draw:futatsuHikiryo,
+      img:WM+'Japanese_Crest_soroi_Futatu_Hiki.svg' },
+    { id:'chosokabe',name:'丸に片喰',       who:'長宗我部元親', sengoku:true, yomi:'まるにかたばみ',
+      desc:'繁殖力の強いカタバミの葉を丸で囲んだ紋。土佐の長宗我部家が用いた。', draw:katabami,
+      img:WM+'Japanese_Crest_Maru_ni_Katabami.svg' },
+    { id:'kato',     name:'蛇の目',         who:'加藤清正', sengoku:true, yomi:'じゃのめ',
+      desc:'太い輪だけで表す簡潔な紋。蛇の目傘にも通じる、加藤清正の紋。', draw:janome,
+      img:WM+'Japanese_Crest_Jyanome.svg' },
+    { id:'fukushima',name:'沢瀉',           who:'福島正則', sengoku:true, yomi:'おもだか',
+      desc:'矢じりに似た沢瀉の葉をかたどり「勝ち草」とも呼ばれた縁起紋。', draw:omodaka,
+      img:WM+'Alex_K_Hiroshima_Fukushima_kamon.svg' },
+    { id:'yamauchi', name:'丸に三つ柏',     who:'山内一豊', sengoku:true, yomi:'まるにみつかしわ',
+      desc:'柏の葉を三枚、丸の中に円状に配した紋。土佐藩主・山内一豊の紋。', draw:mitsuGashiwa,
+      img:WM+'Japanese_crest_Maru_ni_mitu_Kasiwa(White_background).svg' },
+    { id:'hachisuka',name:'丸に卍',         who:'蜂須賀正勝', sengoku:true, yomi:'まるにまんじ',
+      desc:'仏教由来の卍（左万字）を丸で囲んだ紋。秀吉子飼いの武将・蜂須賀正勝が用いた。', draw:manji,
+      img:WM+'Japanese_Crest_Maru_ni_Hidari_Mannji.svg' },
+    { id:'soun',     name:'対い蝶',         who:'北条早雲', sengoku:true, yomi:'むかいちょう',
+      desc:'向かい合う二羽の蝶をかたどった紋。伊勢平氏の流れを汲む北条早雲の紋。', draw:mukaiCho,
+      img:WM+'Japanese_crest_mukai_Chou.svg' },
+    { id:'azai',     name:'剣片喰',         who:'浅井長政', sengoku:true, yomi:'けんかたばみ',
+      desc:'片喰の葉に剣を組み合わせた勇壮な紋。北近江の大名・浅井長政の紋。', draw:kenKatabami,
+      img:WM+'Japanese_Crest_ken_Katabami.svg' },
+    { id:'ii',       name:'橘',             who:'井伊直政', sengoku:true, yomi:'たちばな',
+      desc:'橘の実と葉をかたどった紋。徳川四天王の一人、井伊直政の紋。', draw:tachibana,
+      img:WM+'Japanese_crest_Tachibana.svg' },
+    { id:'asano',    name:'違い鷹の羽',     who:'浅野長政', sengoku:true, yomi:'ちがいたかのは',
+      desc:'鷹の羽を二枚交差させた紋。武家らしい力強さを持つ浅野家の紋。', draw:takaNoHa,
+      img:WM+'Japanese_crest_chigai_Takanoha.svg' },
+    { id:'todo',     name:'蔦',             who:'藤堂高虎', sengoku:true, yomi:'つた',
+      desc:'蔦の葉一枚をそのままかたどった紋。築城の名手・藤堂高虎の紋。', draw:tsutaLeaf,
+      img:WM+'Japanese_crest_Tuta.svg' },
+    { id:'otomo',    name:'抱き杏葉',       who:'大友宗麟', sengoku:true, yomi:'だきぎょうよう',
+      desc:'向かい合う二つの葉形を対にした紋。豊後の大名・大友宗麟の紋。', draw:dakiGyoyo,
+      img:WM+'Japanese_Crest_daki_Gyouyou.svg' },
+
+    { id:'taira',    name:'丸に揚羽蝶',     who:'平家一門', sengoku:false, yomi:'まるにあげはちょう',
+      desc:'羽を広げた蝶を丸で囲んだ優美な紋。平家一門が用いたと伝わる。', draw:agehaCho,
+      img:WM+'Maru_ni_Ageha.png' },
+    { id:'minamoto', name:'笹竜胆',         who:'清和源氏', sengoku:false, yomi:'ささりんどう',
+      desc:'笹の葉と竜胆の花を組み合わせた紋。清和源氏の代表的な紋とされる。', draw:sasaRindo,
+      img:WM+'笹竜胆.svg' },
+    { id:'fujiwara', name:'下がり藤',       who:'藤原氏', sengoku:false, yomi:'さがりふじ',
+      desc:'藤の花房が垂れ下がる姿をかたどった紋。藤原氏ゆかりの紋として知られる。', draw:sagariFuji,
+      img:WM+'Japanese_crest_Sagari_Fuji.svg' },
+    { id:'hanabishi',name:'花菱',           who:'武家一般', sengoku:false, yomi:'はなびし',
+      desc:'菱形の花を四方に配した紋。多くの武家に好まれた格式ある意匠。', draw:hanabishi,
+      img:WM+'Japanese_Crest_Hana_Hisi.svg' },
+    { id:'zasa',     name:'丸に九枚笹',     who:'笹紋の家々', sengoku:false, yomi:'まるにくまいざさ',
+      desc:'九枚の笹の葉を丸の中に円状に並べた紋。鳥を伴わない、素朴な笹紋の一種。', draw:kunomaiZasa,
+      img:WM+'Japanese_crest_Maru_ni_Kumai_Sasa.svg' },
+
+    { id:'honda',    name:'立ち葵',         who:'本多忠勝', sengoku:true, yomi:'たちあおい',
+      desc:'徳川四天王の一人、本多忠勝が用いた立ち葵の紋。徳川の三つ葉葵とは異なる意匠。', draw:mitsubaAoi,
+      img:WM+'Japanese_crest_Honda_Tachi_Aoi.svg' },
+    { id:'naoe',     name:'三つ盛り亀甲に花菱', who:'直江兼続', sengoku:true, yomi:'みつもりきっこうにはなびし',
+      desc:'亀甲を三つ重ね、花菱を配した紋。上杉家の名軍師・直江兼続の紋。', draw:hanabishi,
+      img:WM+'Japanese_Crest_mitumori_Kikkou_ni_Hanabishi.svg' },
+    { id:'nabeshima',name:'杏葉',           who:'鍋島直茂', sengoku:true, yomi:'ぎょうよう',
+      desc:'杏の葉をかたどった紋。肥前佐賀の大名・鍋島直茂の紋。', draw:dakiGyoyo,
+      img:WM+'Japanese_Crest_Nabesima_Gyouyou.svg' },
+    { id:'sanadam',  name:'結び雁金',       who:'真田昌幸', sengoku:true, yomi:'むすびかりがね',
+      desc:'雁を結んだ形の紋。六文銭を掲げる以前、真田家が用いた紋。', draw:fujiTomoe,
+      img:WM+'Japanese_Crest_musubi_Karigane.svg' },
+    { id:'shibata',  name:'二つ雁金',       who:'柴田勝家', sengoku:true, yomi:'ふたつかりがね',
+      desc:'雁を二羽向かい合わせた紋。織田家筆頭家老・柴田勝家の紋。', draw:mukaiCho,
+      img:WM+'Japanese_Crest_futatu_Karigane.svg' },
+    { id:'hattori',  name:'丸に矢筈',       who:'服部半蔵', sengoku:true, yomi:'まるにやはず',
+      desc:'矢の弦を受ける「矢筈」をかたどった紋。伊賀の忍び頭・服部半蔵の紋。', draw:takaNoHa,
+      img:WM+'Japanese_crest_Maru_ni_Yahazu.svg' },
+    { id:'tachibanam',name:'祇園守',        who:'立花宗茂', sengoku:true, yomi:'ぎおんまもり',
+      desc:'祇園信仰に由来する守り札をかたどった紋。九州の勇将・立花宗茂の紋。', draw:tsutaLeaf,
+      img:WM+'Japanese_Crest_Tachibana_Mamori.svg' },
+    { id:'matsura',  name:'三つ星',         who:'松浦隆信', sengoku:true, yomi:'みつぼし',
+      desc:'三つの星を並べた紋。肥前・松浦党の頭領、松浦隆信の紋。', draw:ichimonjiMitsuboshi,
+      img:WM+'Japanese_Crest_Matsura_mitu_Hosi.svg' },
+    { id:'mizuno',   name:'沢瀉',           who:'水野忠重', sengoku:true, yomi:'おもだか',
+      desc:'矢じり形の沢瀉紋。徳川家康の母・於大の方の実家、水野家の紋。', draw:omodaka,
+      img:WM+'Japanese_Crest_Mizuno_Omodaka.svg' },
+    { id:'nanbu',    name:'南部鶴',         who:'南部信直', sengoku:true, yomi:'なんぶづる',
+      desc:'向かい合う二羽の鶴をかたどった紋。奥州南部の大名・南部信直の紋。', draw:mukaiCho,
+      img:WM+'Japanese_Crest_Nanbu_Turu.svg' },
+    { id:'gamo',     name:'蒲生対い鶴',     who:'蒲生氏郷', sengoku:true, yomi:'がもうむかいづる',
+      desc:'向かい合う二羽の鶴をかたどった紋。先祖が鶴に導かれた逸話に由来する、蒲生氏郷の紋。', draw:mukaiCho,
+      img:WM+'蒲生対い鶴.png' },
+
+    { id:'watanabe', name:'渡辺星',         who:'渡辺氏', sengoku:false, yomi:'わたなべぼし',
+      desc:'星を三つ並べた紋。摂津源氏の流れを汲む渡辺氏（渡辺綱）に伝わる紋。', draw:ichimonjiMitsuboshi,
+      img:WM+'Japanese_Crest_Watanabe_Hosi.svg' },
+    { id:'nitta',    name:'大中黒',         who:'新田義貞', sengoku:false, yomi:'だいちゅうぐろ',
+      desc:'円の中に一本の帯を通した簡潔な紋。鎌倉幕府を倒した新田義貞の紋。', draw:futatsuHikiryo,
+      img:WM+'Japanese_Crest_Nitta_hitotu_Hiki.svg' },
+    { id:'miura',    name:'三つ引',         who:'三浦氏', sengoku:false, yomi:'みつびき',
+      desc:'円の中に三本の帯を通した紋。相模の名族・三浦氏に伝わる紋。', draw:futatsuHikiryo,
+      img:WM+'Japanese_Crest_Miura_mitu_Hiki.svg' },
+    { id:'kusunoki', name:'菊水',           who:'楠木正成', sengoku:false, yomi:'きくすい',
+      desc:'菊の花と水流を組み合わせた紋。南北朝の忠臣・楠木正成の紋として名高い。', draw:hanabishi,
+      img:WM+'Japanese_crest_Kikusui.svg' },
+    { id:'kamo',     name:'二葉葵',         who:'賀茂氏', sengoku:false, yomi:'ふたばあおい',
+      desc:'葵の葉を二枚並べた紋。徳川の三つ葉葵の原型となった、賀茂氏ゆかりの紋。', draw:mitsubaAoi,
+      img:WM+'Japanese_Crest_Futaba_Aoi.svg' },
+    { id:'abeseimei',name:'晴明桔梗',       who:'安倍晴明', sengoku:false, yomi:'せいめいききょう',
+      desc:'五芒星（ペンタグラム）の形をした紋。陰陽師・安倍晴明を祀る晴明神社の紋。', draw:kikyoMon,
+      img:WM+'Japanese_Crest_Seimei_Kikyou.svg' },
+    { id:'konoe',    name:'牡丹',           who:'近衛家', sengoku:false, yomi:'ぼたん',
+      desc:'牡丹の花をかたどった紋。摂関家の筆頭・近衛家に伝わる紋。', draw:umebachi,
+      img:WM+'Konoe_botan.png' },
+    { id:'kujo',     name:'藤',             who:'九条家', sengoku:false, yomi:'ふじ',
+      desc:'藤の花房をかたどった紋。摂関家の一つ、九条家に伝わる紋。', draw:sagariFuji,
+      img:WM+'Kujokamon.svg' },
+    { id:'ginboshi', name:'銀星',           who:'星紋の家々', sengoku:false, yomi:'ぎんぼし',
+      desc:'銀色の星ひとつをかたどった、簡素な星紋。多くの家で用いられた。', draw:kuyoMon,
+      img:WM+'Japanese_Crest_Ginboshi.svg' }
+  ];
+
+  const SENGOKU_SET = KAMON.filter(k=>k.sengoku);
+
+
+  // ---------------------------------------------------------
+  // ゲーム状態
+  // ---------------------------------------------------------
+  let mode = null;
+  let boardKamon = [];
+  let callOrder = [];
+  let callIndex = 0;
+  let score = 0;
+  let miss = 0;
+  let locked = false;
+  let timerHandle = null;
+  let elapsedSec = 0;
+
+  const startScreen = document.getElementById('startScreen');
+  const gameScreen = document.getElementById('gameScreen');
+  const modePill = document.getElementById('modePill');
+  const modeLabel = document.getElementById('modeLabel');
+  const headerSub = document.getElementById('headerSub');
+  const yomifudaEl = document.getElementById('yomifuda');
+  const boardEl = document.getElementById('board');
+  const toastEl = document.getElementById('toast');
+  const modalBg = document.getElementById('modalBg');
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+    return a;
+  }
+
+  function beep(type){
+    try{
+      const ctx = beep.ctx || (beep.ctx = new (window.AudioContext||window.webkitAudioContext)());
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      if(type==='correct'){
+        o.frequency.value=660; o.type='sine';
+        g.gain.setValueAtTime(0.001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime+0.02);
+        o.frequency.exponentialRampToValueAtTime(990, ctx.currentTime+0.16);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.28);
+        o.start(); o.stop(ctx.currentTime+0.3);
+      } else {
+        o.frequency.value=180; o.type='sine';
+        g.gain.setValueAtTime(0.001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime+0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.18);
+        o.start(); o.stop(ctx.currentTime+0.2);
+      }
+    }catch(e){}
+  }
+
+  function fmtTime(s){
+    const m = Math.floor(s/60), r = s%60;
+    return m+':'+String(r).padStart(2,'0');
+  }
+
+  // ---------------------------------------------------------
+  // モード選択
+  // ---------------------------------------------------------
+  document.querySelectorAll('.course-card').forEach(card=>{
+    card.addEventListener('click', ()=> chooseMode(card.dataset.mode));
+  });
+  document.getElementById('changeModeBtn').addEventListener('click', showStartScreen);
+  document.getElementById('backBtn').addEventListener('click', ()=>{ modalBg.classList.remove('show'); showStartScreen(); });
+  document.getElementById('retryBtn').addEventListener('click', ()=>{ modalBg.classList.remove('show'); chooseMode(mode); });
+
+  function showStartScreen(){
+    stopTimer();
+    mode = null;
+    startScreen.classList.remove('hidden');
+    gameScreen.classList.add('hidden');
+    modePill.classList.add('hidden');
+    headerSub.textContent = '読み札の名前と由来を読んで、25枚の絵札から同じ家紋を探そう。';
+  }
+
+  function chooseMode(m){
+    mode = m;
+    const source = (m==='sengoku') ? SENGOKU_SET : KAMON;
+    const pool = shuffle(source).slice(0,25);
+    boardKamon = shuffle(pool);
+    callOrder = shuffle(pool);
+    callIndex = 0; score = 0; miss = 0; elapsedSec = 0; locked = false;
+
+    modeLabel.textContent = (m==='sengoku') ? '戦国武将縛りコース' : '通常コース';
+    headerSub.textContent = (m==='sengoku')
+      ? `戦国の世を駆けた${SENGOKU_SET.length}人の武将から25名。紋だけで名乗りを聞き分けよ。`
+      : `全${KAMON.length}種の紋から25枚。正しい一枚を探し出そう。`;
+    modePill.classList.remove('hidden');
+    startScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+
+    renderBoard();
+    nextCall();
+    updateStats();
+    startTimer();
+  }
+
+  function startTimer(){
+    stopTimer();
+    timerHandle = setInterval(()=>{ elapsedSec++; document.getElementById('statTime').textContent = fmtTime(elapsedSec); }, 1000);
+  }
+  function stopTimer(){ if(timerHandle){ clearInterval(timerHandle); timerHandle=null; } }
+
+  // ---------------------------------------------------------
+  // 盤面描画（開始時に一度だけ・位置固定）
+  // ---------------------------------------------------------
+  window.__kamonById = {};
+  window.__kamonImgFallback = function(imgEl, id){
+    const k = window.__kamonById[id];
+    if(k){ imgEl.outerHTML = k.draw(); }
+  };
+
+  function cardArt(k){
+    window.__kamonById[k.id] = k;
+    if(k.img){
+      return `<img src="${k.img}" alt="${k.name}" loading="lazy" onerror="window.__kamonImgFallback(this,'${k.id}')">`;
+    }
+    return k.draw();
+  }
+
+  function renderBoard(){
+    boardEl.innerHTML = '';
+    boardKamon.forEach((k, idx)=>{
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.animationDelay = (idx*0.015)+'s';
+      card.dataset.id = k.id;
+      card.innerHTML = `<span class="num">${idx+1}</span>${cardArt(k)}`;
+      card.addEventListener('click', ()=>onPick(card, k));
+      boardEl.appendChild(card);
+    });
+  }
+
+  function nextCall(){
+    locked = false;
+    const target = callOrder[callIndex];
+    yomifudaEl.innerHTML = `
+      <span class="who">${target.who}</span>
+      <div class="name">「<ruby>${target.name}<rt>${target.yomi}</rt></ruby>」</div>
+      <div class="desc">${target.desc}</div>
+    `;
+  }
+
+  function currentTarget(){ return callOrder[callIndex]; }
+
+  function onPick(card, k){
+    if(locked || card.classList.contains('taken')) return;
+    const target = currentTarget();
+    if(k.id === target.id){
+      locked = true;
+      card.classList.add('correct');
+      score++;
+      beep('correct');
+      updateStats();
+      showToast(`正解！<b>${target.name}</b> — ${target.who}の紋`);
+      setTimeout(()=>{
+        card.classList.remove('correct');
+        card.classList.add('taken');
+        callIndex++;
+        if(callIndex >= callOrder.length){
+          finishGame();
+        } else {
+          nextCall();
+        }
+      }, 950);
+    } else {
+      card.classList.add('wrong');
+      miss++;
+      beep('wrong');
+      updateStats();
+      setTimeout(()=>card.classList.remove('wrong'), 400);
+    }
+  }
+
+  function showToast(html){
+    toastEl.innerHTML = html;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=>toastEl.classList.remove('show'), 900);
+  }
+
+  function updateStats(){
+    document.getElementById('statRound').textContent = `${Math.min(callIndex+1, callOrder.length)} / ${callOrder.length}`;
+    document.getElementById('statScore').textContent = score;
+    document.getElementById('statMiss').textContent = miss;
+    document.getElementById('statTime').textContent = fmtTime(elapsedSec);
+  }
+
+  function finishGame(){
+    stopTimer();
+    document.getElementById('modalSub').textContent =
+      (mode==='sengoku') ? '戦国武将25名分、すべて言い当てました' : '25枚すべて取り終えました';
+    document.getElementById('mScore').textContent = `${score} / ${callOrder.length}`;
+    document.getElementById('mMiss').textContent = miss;
+    document.getElementById('mTime').textContent = fmtTime(elapsedSec);
+    modalBg.classList.add('show');
+  }
+
+  showStartScreen();
+})();
+</script>
+</body>
+</html>
